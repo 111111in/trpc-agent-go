@@ -10,6 +10,7 @@
 package mcp
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -103,6 +104,8 @@ type toolSetConfig struct {
 	mcpOptions             []mcp.ClientOption      // MCP client options.
 	sessionReconnectConfig *SessionReconnectConfig // Session reconnection configuration.
 	name                   string                  // ToolSet name for identification and conflict resolution.
+	catalogMaxAge          time.Duration
+	catalogScope           func(context.Context) string
 }
 
 // ToolSetOption is a function type for configuring ToolSet.
@@ -130,6 +133,24 @@ func WithToolFilterFunc(filterFunc tool.FilterFunc) ToolSetOption {
 func WithMCPOptions(options ...mcp.ClientOption) ToolSetOption {
 	return func(c *toolSetConfig) {
 		c.mcpOptions = append(c.mcpOptions, options...)
+	}
+}
+
+// WithToolCatalogCache enables reuse of a ToolSet's most recent complete
+// catalog on Streamable HTTP sessions that advertise tool-list notifications.
+// maxAge bounds reuse if notifications are delayed or unavailable. scope must
+// distinguish every authorization or routing context that can change the list;
+// return an empty key to bypass caching. A nil scope or non-positive maxAge
+// disables this option. Tool filters still run with each caller's context.
+// After a temporary server error, Tools can fall back to a complete catalog
+// for the current session and scope within maxAge.
+func WithToolCatalogCache(maxAge time.Duration, scope func(context.Context) string) ToolSetOption {
+	return func(c *toolSetConfig) {
+		c.catalogMaxAge = maxAge
+		c.catalogScope = scope
+		if maxAge <= 0 {
+			c.catalogScope = nil
+		}
 	}
 }
 
