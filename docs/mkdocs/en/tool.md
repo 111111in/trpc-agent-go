@@ -1117,6 +1117,8 @@ The MCP ToolSet maps a JSON Schema type array, such as
 allowed alternatives, including `null`. Type arrays are supported in
 converted input and output schemas, including nested properties,
 property-level array item schemas, and `$defs`.
+When the server provides the original schema, supported keywords such as
+`type` and `default` are preserved alongside a property's `$ref`.
 
 Optional and nullable are independent: `required` controls whether a property
 must be present, while a `null` branch permits a JSON `null` value. Tool

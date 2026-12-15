@@ -30,7 +30,18 @@ func convertMCPSchemaToSchema(mcpSchema any) *tool.Schema {
 			Type: "object",
 		}
 	}
+	return convertMCPSchemaMap(schemaMap)
+}
 
+func convertRawMCPSchema(schemaBytes json.RawMessage) *tool.Schema {
+	var schemaMap map[string]any
+	if len(schemaBytes) == 0 || json.Unmarshal(schemaBytes, &schemaMap) != nil || schemaMap == nil {
+		return nil
+	}
+	return convertMCPSchemaMap(schemaMap)
+}
+
+func convertMCPSchemaMap(schemaMap map[string]any) *tool.Schema {
 	schema := &tool.Schema{}
 	applyJSONSchemaType(schema, schemaMap["type"])
 	if descVal, ok := schemaMap["description"].(string); ok {

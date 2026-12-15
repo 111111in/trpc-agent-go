@@ -30,8 +30,16 @@ import (
 type dynamicHeaderContextKey struct{}
 
 func TestToolSet_HTTPTypeUnionSchema(t *testing.T) {
-	inputSchema := json.RawMessage(`{"type":"object","properties":{"limit":{"type":["null","integer"],"default":50}}}`)
-	outputSchema := json.RawMessage(`{"type":"object","properties":{"count":{"type":["integer","null"]}}}`)
+	inputSchema := json.RawMessage(`{
+		"type":"object",
+		"properties":{"limit":{"$ref":"#/$defs/Limit","type":["null","integer"],"default":50}},
+		"$defs":{"Limit":{"type":["integer","null"]}}
+	}`)
+	outputSchema := json.RawMessage(`{
+		"type":"object",
+		"properties":{"count":{"$ref":"#/$defs/Count","type":["integer","null"],"description":"Matching records"}},
+		"$defs":{"Count":{"type":["integer","null"]}}
+	}`)
 	arguments := make(chan map[string]any, 3)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var request struct {
@@ -86,8 +94,13 @@ func TestToolSet_HTTPTypeUnionSchema(t *testing.T) {
 	require.Equal(t, "null", declaration.InputSchema.Properties["limit"].AnyOf[0].Type)
 	require.Equal(t, "integer", declaration.InputSchema.Properties["limit"].AnyOf[1].Type)
 	require.Equal(t, float64(50), declaration.InputSchema.Properties["limit"].Default)
+	require.Equal(t, "#/$defs/Limit", declaration.InputSchema.Properties["limit"].Ref)
+	require.Contains(t, declaration.InputSchema.Defs, "Limit")
 	require.Equal(t, "integer", declaration.OutputSchema.Properties["count"].AnyOf[0].Type)
 	require.Equal(t, "null", declaration.OutputSchema.Properties["count"].AnyOf[1].Type)
+	require.Equal(t, "Matching records", declaration.OutputSchema.Properties["count"].Description)
+	require.Equal(t, "#/$defs/Count", declaration.OutputSchema.Properties["count"].Ref)
+	require.Contains(t, declaration.OutputSchema.Defs, "Count")
 	require.Empty(t, declaration.InputSchema.Required, "optional and nullable are independent")
 	callable, ok := tools[0].(tool.CallableTool)
 	require.True(t, ok)

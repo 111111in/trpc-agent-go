@@ -69,13 +69,15 @@ func newMCPTool(mcpToolData mcp.Tool, sessionManager *mcpSessionManager) *mcpToo
 		sessionManager: sessionManager,
 	}
 
-	// Convert MCP input schema to inner Schema.
-	if mcpToolData.InputSchema != nil {
+	// Use the wire schemas before the SDK's OpenAPI projection loses
+	// supported JSON Schema keywords alongside a reference.
+	mcpTool.inputSchema = convertRawMCPSchema(mcpToolData.RawInputSchema)
+	if mcpTool.inputSchema == nil && mcpToolData.InputSchema != nil {
 		mcpTool.inputSchema = convertMCPSchemaToSchema(mcpToolData.InputSchema)
 	}
 
-	// Convert MCP output schema to inner Schema.
-	if mcpToolData.OutputSchema != nil {
+	mcpTool.outputSchema = convertRawMCPSchema(mcpToolData.RawOutputSchema)
+	if mcpTool.outputSchema == nil && mcpToolData.OutputSchema != nil {
 		mcpTool.outputSchema = convertMCPSchemaToSchema(mcpToolData.OutputSchema)
 	}
 
